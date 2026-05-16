@@ -1,0 +1,1811 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#0a0612" />
+<meta name="description" content="Palette Oasis — drop any image, extract a gorgeous color palette. A designer's tool with Palm Springs soul." />
+<title>Palette Oasis — Extract palettes from any image</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0612;
+    --bg-2: #110a1f;
+    --bg-3: #1a1030;
+    --surface: rgba(255, 255, 255, 0.04);
+    --surface-2: rgba(255, 255, 255, 0.06);
+    --border: rgba(255, 255, 255, 0.08);
+    --border-strong: rgba(255, 255, 255, 0.16);
+    --text: #f5f0ff;
+    --text-dim: #a99fc4;
+    --text-muted: #6b6285;
+    --accent: #ff6b9d;
+    --accent-2: #ffb86b;
+    --accent-3: #6bdfff;
+    --success: #6bff9d;
+    --shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+    --radius: 14px;
+    --radius-sm: 8px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+    font-size: 16px;
+    line-height: 1.5;
+    min-height: 100vh;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    background:
+      radial-gradient(1200px 600px at 80% -10%, rgba(255, 107, 157, 0.18), transparent 60%),
+      radial-gradient(900px 500px at -10% 30%, rgba(107, 223, 255, 0.12), transparent 60%),
+      radial-gradient(800px 600px at 50% 110%, rgba(255, 184, 107, 0.10), transparent 60%),
+      var(--bg);
+    background-attachment: fixed;
+  }
+
+  /* Sun stripe — subtle Palm Springs reference */
+  body::before {
+    content: '';
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, #ff6b9d, #ffb86b, #6bdfff, #ff6b9d);
+    background-size: 200% 100%;
+    animation: stripe 12s linear infinite;
+    z-index: 100;
+    opacity: 0.7;
+  }
+
+  @keyframes stripe {
+    0% { background-position: 0% 0%; }
+    100% { background-position: 200% 0%; }
+  }
+
+  .container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 32px 20px 80px;
+  }
+
+  /* Header */
+  header {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    margin-bottom: 32px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .logo {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #ff6b9d, #ffb86b 50%, #6bdfff);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    box-shadow: 0 4px 20px rgba(255, 107, 157, 0.3);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .logo::after {
+    content: '';
+    position: absolute;
+    inset: 4px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, rgba(0,0,0,0.2), transparent);
+  }
+
+  h1 {
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    background: linear-gradient(135deg, #fff 30%, #ff6b9d 70%, #ffb86b);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .tagline {
+    color: var(--text-dim);
+    font-size: 15px;
+    max-width: 600px;
+  }
+
+  /* Dropzone */
+  .dropzone {
+    border: 2px dashed var(--border-strong);
+    border-radius: var(--radius);
+    padding: 48px 24px;
+    text-align: center;
+    background: var(--surface);
+    cursor: pointer;
+    transition: all 0.2s ease;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .dropzone:hover, .dropzone.dragover {
+    border-color: var(--accent);
+    background: rgba(255, 107, 157, 0.06);
+    transform: translateY(-1px);
+  }
+
+  .dropzone.dragover {
+    border-style: solid;
+    box-shadow: 0 0 0 4px rgba(255, 107, 157, 0.15);
+  }
+
+  .dropzone-icon {
+    font-size: 40px;
+    margin-bottom: 12px;
+    filter: drop-shadow(0 4px 12px rgba(255, 107, 157, 0.4));
+  }
+
+  .dropzone-title {
+    font-size: 18px;
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+
+  .dropzone-hint {
+    color: var(--text-muted);
+    font-size: 14px;
+  }
+
+  .dropzone input[type="file"] { display: none; }
+
+  .or-divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 20px 0 12px;
+    color: var(--text-muted);
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+
+  .or-divider::before, .or-divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .sample-row {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .sample-btn {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    padding: 8px 14px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .sample-btn:hover {
+    background: var(--surface);
+    border-color: var(--accent);
+    color: var(--text);
+  }
+
+  /* Workspace */
+  .workspace {
+    display: none;
+    margin-top: 24px;
+    animation: fadein 0.4s ease;
+  }
+
+  .workspace.visible { display: block; }
+
+  @keyframes fadein {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .work-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+
+  @media (min-width: 900px) {
+    .work-grid {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    }
+  }
+
+  .preview-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    position: relative;
+  }
+
+  .preview-img-wrap {
+    position: relative;
+    aspect-ratio: 4/3;
+    background: var(--bg-3);
+    overflow: hidden;
+  }
+
+  .preview-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    cursor: crosshair;
+  }
+
+  .pick-tip {
+    position: absolute;
+    bottom: 10px;
+    left: 10px;
+    background: rgba(0,0,0,0.6);
+    backdrop-filter: blur(8px);
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    color: var(--text-dim);
+    pointer-events: none;
+  }
+
+  .pick-cursor {
+    position: absolute;
+    width: 40px;
+    height: 40px;
+    border: 2px solid #fff;
+    border-radius: 50%;
+    box-shadow: 0 0 0 2px rgba(0,0,0,0.4), 0 4px 12px rgba(0,0,0,0.4);
+    pointer-events: none;
+    transform: translate(-50%, -50%);
+    display: none;
+    background: transparent;
+  }
+
+  .preview-controls {
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    border-top: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+
+  .ctrl-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .ctrl-label {
+    font-size: 12px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  /* Count selector */
+  .count-selector {
+    display: inline-flex;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 3px;
+  }
+
+  .count-selector button {
+    background: transparent;
+    border: none;
+    color: var(--text-dim);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 5px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    min-width: 28px;
+  }
+
+  .count-selector button.active {
+    background: var(--accent);
+    color: #1a0510;
+  }
+
+  .count-selector button:hover:not(.active) {
+    color: var(--text);
+  }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 9px 14px;
+    border-radius: 999px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .btn:hover {
+    background: var(--surface);
+    border-color: var(--border-strong);
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), #c44a78);
+    border-color: transparent;
+    color: #1a0510;
+    font-weight: 600;
+  }
+
+  .btn-primary:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 20px rgba(255, 107, 157, 0.35);
+  }
+
+  .btn-ghost {
+    background: transparent;
+  }
+
+  /* Palette grid */
+  .palette-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+
+  .palette-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .palette-title {
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  .palette-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .swatches {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1px;
+    background: var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .swatch {
+    display: grid;
+    grid-template-columns: 80px 1fr auto;
+    align-items: center;
+    background: var(--surface);
+    padding: 12px 16px;
+    gap: 14px;
+    transition: background 0.15s ease;
+  }
+
+  .swatch:hover {
+    background: var(--surface-2);
+  }
+
+  .swatch-color {
+    width: 56px;
+    height: 56px;
+    border-radius: 10px;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08), 0 2px 8px rgba(0,0,0,0.3);
+    flex-shrink: 0;
+    cursor: pointer;
+    position: relative;
+  }
+
+  .swatch-info {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .swatch-hex {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 15px;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    user-select: all;
+  }
+
+  .swatch-meta {
+    font-size: 12px;
+    color: var(--text-muted);
+    font-family: 'JetBrains Mono', monospace;
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .swatch-meta .ratio {
+    color: var(--text-dim);
+  }
+
+  .swatch-actions {
+    display: flex;
+    gap: 6px;
+  }
+
+  .icon-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s ease;
+    font-size: 14px;
+  }
+
+  .icon-btn:hover {
+    background: var(--surface);
+    color: var(--text);
+    border-color: var(--border-strong);
+  }
+
+  /* Strip view */
+  .palette-strip {
+    display: flex;
+    height: 80px;
+  }
+
+  .palette-strip .chip {
+    flex: 1;
+    position: relative;
+    cursor: pointer;
+    transition: flex 0.25s ease;
+  }
+
+  .palette-strip .chip:hover {
+    flex: 1.4;
+  }
+
+  .palette-strip .chip-label {
+    position: absolute;
+    bottom: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    background: rgba(0,0,0,0.5);
+    padding: 2px 6px;
+    border-radius: 4px;
+    color: #fff;
+    white-space: nowrap;
+    opacity: 0;
+    transition: opacity 0.15s ease;
+  }
+
+  .palette-strip .chip:hover .chip-label {
+    opacity: 1;
+  }
+
+  /* Saved palettes */
+  .saved-section {
+    margin-top: 40px;
+  }
+
+  .saved-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+
+  .saved-title {
+    font-size: 18px;
+    font-weight: 600;
+  }
+
+  .saved-count {
+    color: var(--text-muted);
+    font-size: 13px;
+  }
+
+  .saved-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 14px;
+  }
+
+  .saved-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    position: relative;
+  }
+
+  .saved-item:hover {
+    border-color: var(--border-strong);
+    transform: translateY(-2px);
+  }
+
+  .saved-item .strip {
+    display: flex;
+    height: 64px;
+  }
+
+  .saved-item .strip > div { flex: 1; }
+
+  .saved-item .meta {
+    padding: 10px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .saved-item .meta-name {
+    font-size: 13px;
+    color: var(--text-dim);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .saved-item .meta-del {
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-size: 14px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    transition: all 0.15s ease;
+  }
+
+  .saved-item .meta-del:hover {
+    background: rgba(255, 107, 157, 0.15);
+    color: var(--accent);
+  }
+
+  .empty-saved {
+    text-align: center;
+    padding: 32px 16px;
+    background: var(--surface);
+    border: 1px dashed var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text-muted);
+    font-size: 14px;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--bg-3);
+    border: 1px solid var(--border-strong);
+    color: var(--text);
+    padding: 12px 20px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 500;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.25s ease;
+    z-index: 1000;
+    box-shadow: var(--shadow);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  .toast .check {
+    color: var(--success);
+  }
+
+  /* Modal */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.6);
+    backdrop-filter: blur(8px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 200;
+    padding: 20px;
+  }
+
+  .modal-backdrop.visible {
+    display: flex;
+    animation: fadein 0.2s ease;
+  }
+
+  .modal {
+    background: var(--bg-2);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    max-width: 600px;
+    width: 100%;
+    max-height: 80vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: var(--shadow);
+  }
+
+  .modal-head {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .modal-title { font-weight: 600; }
+
+  .modal-close {
+    background: transparent;
+    border: none;
+    color: var(--text-dim);
+    font-size: 20px;
+    cursor: pointer;
+    padding: 4px 8px;
+  }
+
+  .modal-body {
+    padding: 20px;
+    overflow-y: auto;
+    flex: 1;
+  }
+
+  .format-tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 12px;
+    background: var(--surface-2);
+    padding: 4px;
+    border-radius: 999px;
+  }
+
+  .format-tabs button {
+    flex: 1;
+    background: transparent;
+    border: none;
+    color: var(--text-dim);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .format-tabs button.active {
+    background: var(--accent);
+    color: #1a0510;
+  }
+
+  .export-code {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    line-height: 1.6;
+    white-space: pre;
+    overflow-x: auto;
+    max-height: 360px;
+    overflow-y: auto;
+    color: var(--text);
+  }
+
+  .export-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  /* Footer */
+  footer {
+    margin-top: 64px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+    color: var(--text-muted);
+    font-size: 13px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  footer a {
+    color: var(--text-dim);
+    text-decoration: none;
+    border-bottom: 1px dotted var(--border-strong);
+    transition: color 0.15s ease;
+  }
+
+  footer a:hover { color: var(--accent); }
+
+  /* Loader */
+  .loader {
+    display: none;
+    align-items: center;
+    gap: 10px;
+    color: var(--text-dim);
+    font-size: 14px;
+  }
+
+  .loader.visible { display: inline-flex; }
+
+  .loader-spin {
+    width: 14px;
+    height: 14px;
+    border: 2px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+
+  /* Mobile tweaks */
+  @media (max-width: 600px) {
+    .container { padding: 24px 16px 60px; }
+    h1 { font-size: 24px; }
+    .swatch { grid-template-columns: 56px 1fr auto; padding: 10px 12px; gap: 10px; }
+    .swatch-color { width: 44px; height: 44px; }
+    .dropzone { padding: 32px 16px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <header>
+    <div class="brand">
+      <div class="logo">🌴</div>
+      <h1>Palette Oasis</h1>
+    </div>
+    <p class="tagline">Drop any image. Extract a gorgeous palette in seconds. Built for designers, by Jack — with a little Palm Springs warmth.</p>
+  </header>
+
+  <!-- Dropzone -->
+  <div class="dropzone" id="dropzone">
+    <div class="dropzone-icon">🎨</div>
+    <div class="dropzone-title">Drop an image, paste, or click to browse</div>
+    <div class="dropzone-hint">JPG, PNG, WEBP, GIF · stays on your device · no upload</div>
+    <input type="file" id="fileInput" accept="image/*" />
+    <div class="or-divider"><span>or try a sample</span></div>
+    <div class="sample-row" id="sampleRow">
+      <button class="sample-btn" data-sample="sunset">Desert Sunset</button>
+      <button class="sample-btn" data-sample="pool">Pool Party</button>
+      <button class="sample-btn" data-sample="neon">Neon Diner</button>
+      <button class="sample-btn" data-sample="cactus">Cactus Garden</button>
+      <button class="sample-btn" data-sample="mid">Mid-Century</button>
+    </div>
+  </div>
+
+  <!-- Workspace -->
+  <div class="workspace" id="workspace">
+    <div class="work-grid">
+      <div class="preview-card">
+        <div class="preview-img-wrap" id="previewWrap">
+          <canvas id="sampleCanvas" style="display:none;"></canvas>
+          <img class="preview-img" id="previewImg" alt="" />
+          <div class="pick-cursor" id="pickCursor"></div>
+          <div class="pick-tip">Hover image to sample a color · click to add</div>
+        </div>
+        <div class="preview-controls">
+          <div class="ctrl-group">
+            <span class="ctrl-label">Colors</span>
+            <div class="count-selector" id="countSelector">
+              <button data-count="3">3</button>
+              <button data-count="5" class="active">5</button>
+              <button data-count="6">6</button>
+              <button data-count="8">8</button>
+              <button data-count="10">10</button>
+            </div>
+          </div>
+          <div class="ctrl-group">
+            <span class="loader" id="loader"><span class="loader-spin"></span>Extracting…</span>
+            <button class="btn btn-ghost" id="newImgBtn">↻ New image</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="palette-card">
+        <div class="palette-header">
+          <div class="palette-title" id="paletteTitle">Your palette</div>
+          <div class="palette-actions">
+            <button class="btn" id="copyAllBtn">📋 Copy all</button>
+            <button class="btn" id="exportBtn">⬇ Export</button>
+            <button class="btn btn-primary" id="saveBtn">★ Save</button>
+          </div>
+        </div>
+        <div class="palette-strip" id="paletteStrip"></div>
+        <div class="swatches" id="swatches"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Saved -->
+  <section class="saved-section">
+    <div class="saved-header">
+      <div class="saved-title">Saved Palettes</div>
+      <div class="saved-count" id="savedCount">0</div>
+    </div>
+    <div id="savedContainer">
+      <div class="empty-saved" id="emptySaved">No saved palettes yet. Extract one and hit ★ Save to keep it.</div>
+      <div class="saved-grid" id="savedGrid" style="display:none;"></div>
+    </div>
+  </section>
+
+  <footer>
+    <div>Built overnight by Jack 🎰 for <a href="https://nsprd.com">Inspired Design</a></div>
+    <div>Runs entirely in your browser · zero uploads · zero tracking</div>
+  </footer>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- Export Modal -->
+<div class="modal-backdrop" id="exportModal">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title">Export palette</div>
+      <button class="modal-close" id="modalClose">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="format-tabs" id="formatTabs">
+        <button data-format="css" class="active">CSS vars</button>
+        <button data-format="scss">SCSS</button>
+        <button data-format="tailwind">Tailwind</button>
+        <button data-format="json">JSON</button>
+        <button data-format="ase">Hex list</button>
+        <button data-format="svg">SVG</button>
+      </div>
+      <pre class="export-code" id="exportCode"></pre>
+      <div class="export-actions">
+        <button class="btn" id="copyExport">📋 Copy</button>
+        <button class="btn btn-primary" id="downloadExport">⬇ Download</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   Palette Oasis — single-file color palette extractor
+   ----------------------------------------------------------- */
+
+/* -------- Sample images (procedurally drawn, no uploads) ---- */
+const SAMPLES = {
+  sunset: drawSunset,
+  pool:   drawPool,
+  neon:   drawNeon,
+  cactus: drawCactus,
+  mid:    drawMidCentury,
+};
+
+function makeCanvasSample(drawFn) {
+  const c = document.createElement('canvas');
+  c.width = 800;
+  c.height = 600;
+  const ctx = c.getContext('2d');
+  drawFn(ctx, c.width, c.height);
+  return c.toDataURL('image/jpeg', 0.9);
+}
+
+function drawSunset(ctx, w, h) {
+  // Palm Springs sunset
+  const sky = ctx.createLinearGradient(0, 0, 0, h * 0.7);
+  sky.addColorStop(0, '#1a0f3a');
+  sky.addColorStop(0.3, '#6b2c70');
+  sky.addColorStop(0.55, '#e8553d');
+  sky.addColorStop(0.75, '#f4a857');
+  sky.addColorStop(1, '#fbe4a3');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, w, h * 0.7);
+  // Sun
+  const sun = ctx.createRadialGradient(w * 0.7, h * 0.55, 0, w * 0.7, h * 0.55, 90);
+  sun.addColorStop(0, '#fff5d4');
+  sun.addColorStop(0.5, '#ffcc66');
+  sun.addColorStop(1, 'rgba(255, 102, 102, 0)');
+  ctx.fillStyle = sun;
+  ctx.fillRect(0, 0, w, h);
+  // Mountains
+  ctx.fillStyle = '#2a1530';
+  ctx.beginPath();
+  ctx.moveTo(0, h * 0.7);
+  ctx.lineTo(w * 0.2, h * 0.5);
+  ctx.lineTo(w * 0.4, h * 0.62);
+  ctx.lineTo(w * 0.6, h * 0.45);
+  ctx.lineTo(w * 0.85, h * 0.6);
+  ctx.lineTo(w, h * 0.55);
+  ctx.lineTo(w, h * 0.7);
+  ctx.closePath();
+  ctx.fill();
+  // Ground
+  const ground = ctx.createLinearGradient(0, h * 0.7, 0, h);
+  ground.addColorStop(0, '#1a0a20');
+  ground.addColorStop(1, '#3d1a3d');
+  ctx.fillStyle = ground;
+  ctx.fillRect(0, h * 0.7, w, h * 0.3);
+  // Palms silhouette
+  ctx.fillStyle = '#0a0612';
+  for (let i = 0; i < 3; i++) {
+    const px = w * (0.1 + i * 0.35);
+    const py = h * 0.7;
+    ctx.fillRect(px - 4, py - 180, 8, 180);
+    for (let f = 0; f < 7; f++) {
+      const a = (f / 6) * Math.PI - Math.PI / 2;
+      const fx = px + Math.cos(a) * 60;
+      const fy = py - 180 + Math.sin(a) * 30;
+      ctx.beginPath();
+      ctx.ellipse(fx, fy, 35, 5, a, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+}
+
+function drawPool(ctx, w, h) {
+  // Tile pattern
+  ctx.fillStyle = '#0fa8b8';
+  ctx.fillRect(0, 0, w, h);
+  // Water shimmer
+  for (let i = 0; i < 80; i++) {
+    const x = Math.random() * w;
+    const y = Math.random() * h;
+    const r = Math.random() * 60 + 20;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, 'rgba(180, 240, 255, 0.4)');
+    g.addColorStop(1, 'rgba(180, 240, 255, 0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  // Floaties: pink flamingo + yellow ring
+  ctx.fillStyle = '#ff6ba8';
+  ctx.beginPath();
+  ctx.ellipse(w * 0.25, h * 0.55, 90, 50, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#ffd84a';
+  ctx.lineWidth = 30;
+  ctx.beginPath();
+  ctx.arc(w * 0.7, h * 0.4, 80, 0, Math.PI * 2);
+  ctx.stroke();
+  // White edge
+  ctx.fillStyle = '#fff8f0';
+  ctx.fillRect(0, 0, w, 40);
+}
+
+function drawNeon(ctx, w, h) {
+  ctx.fillStyle = '#0a0214';
+  ctx.fillRect(0, 0, w, h);
+  // Neon signs
+  const neons = [
+    { color: '#ff2d92', x: w * 0.2, y: h * 0.3, r: 80 },
+    { color: '#0effff', x: w * 0.7, y: h * 0.45, r: 70 },
+    { color: '#ffd700', x: w * 0.4, y: h * 0.65, r: 60 },
+    { color: '#a855ff', x: w * 0.85, y: h * 0.25, r: 50 },
+  ];
+  for (const n of neons) {
+    const g = ctx.createRadialGradient(n.x, n.y, 0, n.x, n.y, n.r * 2);
+    g.addColorStop(0, n.color);
+    g.addColorStop(0.3, n.color + '88');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(n.x - n.r * 2, n.y - n.r * 2, n.r * 4, n.r * 4);
+    ctx.fillStyle = n.color;
+    ctx.beginPath();
+    ctx.arc(n.x, n.y, n.r * 0.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // Ground reflection
+  const refl = ctx.createLinearGradient(0, h * 0.75, 0, h);
+  refl.addColorStop(0, 'rgba(255, 45, 146, 0.2)');
+  refl.addColorStop(1, 'rgba(14, 255, 255, 0.05)');
+  ctx.fillStyle = refl;
+  ctx.fillRect(0, h * 0.75, w, h * 0.25);
+}
+
+function drawCactus(ctx, w, h) {
+  // Sand background
+  const bg = ctx.createLinearGradient(0, 0, 0, h);
+  bg.addColorStop(0, '#f4d8a0');
+  bg.addColorStop(0.6, '#e0a560');
+  bg.addColorStop(1, '#a06030');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, w, h);
+  // Sun
+  ctx.fillStyle = '#fff5d4';
+  ctx.beginPath();
+  ctx.arc(w * 0.8, h * 0.2, 60, 0, Math.PI * 2);
+  ctx.fill();
+  // Cacti
+  const cacti = [
+    { x: w * 0.25, h: 320, w: 50 },
+    { x: w * 0.55, h: 250, w: 40 },
+    { x: w * 0.7, h: 200, w: 38 },
+  ];
+  for (const c of cacti) {
+    ctx.fillStyle = '#3d7a3d';
+    ctx.fillRect(c.x - c.w / 2, h - c.h, c.w, c.h);
+    // Arms
+    ctx.fillRect(c.x + c.w / 2 - 5, h - c.h * 0.8, 30, 8);
+    ctx.fillRect(c.x + c.w / 2 + 20, h - c.h * 0.95, 8, h - (h - c.h * 0.8) - (h - c.h * 0.95));
+    // Flowers
+    ctx.fillStyle = '#ff5577';
+    ctx.beginPath();
+    ctx.arc(c.x, h - c.h - 5, 10, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function drawMidCentury(ctx, w, h) {
+  // Mid-century modern palette
+  ctx.fillStyle = '#f4e8d0';
+  ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = '#e0743a';
+  ctx.fillRect(0, h * 0.3, w, h * 0.25);
+  ctx.fillStyle = '#5a8a7a';
+  ctx.beginPath();
+  ctx.arc(w * 0.7, h * 0.4, 110, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#d4a04c';
+  ctx.beginPath();
+  ctx.moveTo(w * 0.15, h * 0.6);
+  ctx.lineTo(w * 0.3, h * 0.6);
+  ctx.lineTo(w * 0.225, h * 0.4);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#3a2a3a';
+  ctx.fillRect(w * 0.5, h * 0.65, 80, h * 0.2);
+  ctx.fillStyle = '#c44a4a';
+  ctx.fillRect(w * 0.8, h * 0.55, 70, h * 0.25);
+}
+
+/* -------- Color math ------------------------------------- */
+
+function rgbToHex(r, g, b) {
+  const toHex = (n) => Math.round(n).toString(16).padStart(2, '0');
+  return ('#' + toHex(r) + toHex(g) + toHex(b)).toUpperCase();
+}
+
+function rgbToHsl(r, g, b) {
+  r /= 255; g /= 255; b /= 255;
+  const max = Math.max(r, g, b), min = Math.min(r, g, b);
+  let h, s, l = (max + min) / 2;
+  if (max === min) {
+    h = s = 0;
+  } else {
+    const d = max - min;
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    switch (max) {
+      case r: h = (g - b) / d + (g < b ? 6 : 0); break;
+      case g: h = (b - r) / d + 2; break;
+      case b: h = (r - g) / d + 4; break;
+    }
+    h /= 6;
+  }
+  return [Math.round(h * 360), Math.round(s * 100), Math.round(l * 100)];
+}
+
+function luminance(r, g, b) {
+  const a = [r, g, b].map(v => {
+    v /= 255;
+    return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+  });
+  return a[0] * 0.2126 + a[1] * 0.7152 + a[2] * 0.0722;
+}
+
+function contrastRatio(rgb1, rgb2) {
+  const l1 = luminance(...rgb1);
+  const l2 = luminance(...rgb2);
+  const lighter = Math.max(l1, l2);
+  const darker = Math.min(l1, l2);
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+function suggestName(rgb) {
+  const [h, s, l] = rgbToHsl(...rgb);
+  // Lightness words
+  let light = '';
+  if (l < 15) light = 'Midnight ';
+  else if (l < 30) light = 'Deep ';
+  else if (l < 50) light = 'Dusky ';
+  else if (l > 85) light = 'Pale ';
+  else if (l > 70) light = 'Soft ';
+  // Hue words
+  let hue;
+  if (s < 12) hue = l > 80 ? 'Bone' : l > 50 ? 'Stone' : l > 25 ? 'Slate' : 'Charcoal';
+  else if (h < 15 || h >= 345) hue = 'Crimson';
+  else if (h < 35) hue = 'Coral';
+  else if (h < 50) hue = 'Amber';
+  else if (h < 70) hue = 'Honey';
+  else if (h < 95) hue = 'Citron';
+  else if (h < 145) hue = 'Sage';
+  else if (h < 180) hue = 'Teal';
+  else if (h < 215) hue = 'Lagoon';
+  else if (h < 255) hue = 'Indigo';
+  else if (h < 285) hue = 'Orchid';
+  else if (h < 320) hue = 'Magenta';
+  else hue = 'Rose';
+  return (light + hue).trim();
+}
+
+/* -------- K-means palette extraction --------------------- */
+
+function extractPalette(imageEl, k) {
+  return new Promise((resolve) => {
+    const canvas = document.createElement('canvas');
+    const maxDim = 200;
+    const ratio = Math.min(maxDim / imageEl.naturalWidth, maxDim / imageEl.naturalHeight, 1);
+    canvas.width = Math.max(1, Math.round(imageEl.naturalWidth * ratio));
+    canvas.height = Math.max(1, Math.round(imageEl.naturalHeight * ratio));
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(imageEl, 0, 0, canvas.width, canvas.height);
+    const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+
+    // Collect pixels (skip near-transparent)
+    const pixels = [];
+    for (let i = 0; i < data.length; i += 4) {
+      const a = data[i + 3];
+      if (a < 125) continue;
+      pixels.push([data[i], data[i + 1], data[i + 2]]);
+    }
+
+    if (pixels.length === 0) {
+      resolve([]);
+      return;
+    }
+
+    // K-means++ initialization
+    const centroids = kmeansPlusPlusInit(pixels, k);
+
+    const maxIter = 12;
+    for (let iter = 0; iter < maxIter; iter++) {
+      const clusters = Array.from({ length: k }, () => []);
+      for (const p of pixels) {
+        let best = 0;
+        let bestDist = Infinity;
+        for (let j = 0; j < k; j++) {
+          const c = centroids[j];
+          const d = (p[0] - c[0]) ** 2 + (p[1] - c[1]) ** 2 + (p[2] - c[2]) ** 2;
+          if (d < bestDist) { bestDist = d; best = j; }
+        }
+        clusters[best].push(p);
+      }
+      let moved = 0;
+      for (let j = 0; j < k; j++) {
+        if (clusters[j].length === 0) continue;
+        let r = 0, g = 0, b = 0;
+        for (const p of clusters[j]) { r += p[0]; g += p[1]; b += p[2]; }
+        const n = clusters[j].length;
+        const nr = r / n, ng = g / n, nb = b / n;
+        const dx = nr - centroids[j][0];
+        const dy = ng - centroids[j][1];
+        const dz = nb - centroids[j][2];
+        if (dx * dx + dy * dy + dz * dz > 1) moved++;
+        centroids[j] = [nr, ng, nb];
+      }
+      if (moved === 0) break;
+    }
+
+    // Compute final cluster sizes for ratio
+    const counts = new Array(k).fill(0);
+    for (const p of pixels) {
+      let best = 0;
+      let bestDist = Infinity;
+      for (let j = 0; j < k; j++) {
+        const c = centroids[j];
+        const d = (p[0] - c[0]) ** 2 + (p[1] - c[1]) ** 2 + (p[2] - c[2]) ** 2;
+        if (d < bestDist) { bestDist = d; best = j; }
+      }
+      counts[best]++;
+    }
+
+    const total = pixels.length;
+    const result = centroids.map((c, i) => ({
+      rgb: [Math.round(c[0]), Math.round(c[1]), Math.round(c[2])],
+      ratio: counts[i] / total,
+    })).filter(x => x.ratio > 0)
+      .sort((a, b) => b.ratio - a.ratio);
+
+    resolve(result);
+  });
+}
+
+function kmeansPlusPlusInit(pixels, k) {
+  const centroids = [];
+  // First centroid random
+  centroids.push(pixels[Math.floor(Math.random() * pixels.length)].slice());
+
+  for (let i = 1; i < k; i++) {
+    const dists = pixels.map(p => {
+      let min = Infinity;
+      for (const c of centroids) {
+        const d = (p[0] - c[0]) ** 2 + (p[1] - c[1]) ** 2 + (p[2] - c[2]) ** 2;
+        if (d < min) min = d;
+      }
+      return min;
+    });
+    const sum = dists.reduce((a, b) => a + b, 0) || 1;
+    let r = Math.random() * sum;
+    for (let j = 0; j < pixels.length; j++) {
+      r -= dists[j];
+      if (r <= 0) {
+        centroids.push(pixels[j].slice());
+        break;
+      }
+    }
+    if (centroids.length <= i) {
+      centroids.push(pixels[Math.floor(Math.random() * pixels.length)].slice());
+    }
+  }
+  return centroids;
+}
+
+/* -------- App state -------------------------------------- */
+
+const state = {
+  image: null,        // HTMLImageElement
+  palette: [],        // [{rgb, ratio}]
+  count: 5,
+  saved: [],
+};
+
+const STORAGE_KEY = 'paletteOasis.v1';
+
+function loadSaved() {
+  try {
+    const data = localStorage.getItem(STORAGE_KEY);
+    if (data) state.saved = JSON.parse(data);
+  } catch (e) { state.saved = []; }
+}
+
+function persistSaved() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.saved)); } catch (e) {}
+}
+
+/* -------- DOM elements ---------------------------------- */
+
+const $ = (id) => document.getElementById(id);
+const dropzone = $('dropzone');
+const fileInput = $('fileInput');
+const workspace = $('workspace');
+const previewImg = $('previewImg');
+const previewWrap = $('previewWrap');
+const pickCursor = $('pickCursor');
+const countSelector = $('countSelector');
+const swatchesEl = $('swatches');
+const stripEl = $('paletteStrip');
+const toast = $('toast');
+const loader = $('loader');
+const savedGrid = $('savedGrid');
+const emptySaved = $('emptySaved');
+const savedCount = $('savedCount');
+const exportModal = $('exportModal');
+const exportCode = $('exportCode');
+const formatTabs = $('formatTabs');
+
+/* -------- Toast ----------------------------------------- */
+
+let toastTimer = null;
+function showToast(msg, success = true) {
+  clearTimeout(toastTimer);
+  toast.innerHTML = (success ? '<span class="check">✓</span>' : '') + msg;
+  toast.classList.add('show');
+  toastTimer = setTimeout(() => toast.classList.remove('show'), 1800);
+}
+
+/* -------- File / image loading -------------------------- */
+
+function handleFile(file) {
+  if (!file || !file.type.startsWith('image/')) {
+    showToast('That doesn\'t look like an image', false);
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = (e) => loadImageFromSrc(e.target.result);
+  reader.readAsDataURL(file);
+}
+
+function loadImageFromSrc(src) {
+  const img = new Image();
+  img.crossOrigin = 'anonymous';
+  img.onload = async () => {
+    state.image = img;
+    previewImg.src = src;
+    workspace.classList.add('visible');
+    await runExtraction();
+  };
+  img.onerror = () => showToast('Couldn\'t load that image', false);
+  img.src = src;
+}
+
+dropzone.addEventListener('click', (e) => {
+  if (e.target.classList.contains('sample-btn')) return;
+  fileInput.click();
+});
+
+fileInput.addEventListener('change', (e) => {
+  if (e.target.files && e.target.files[0]) handleFile(e.target.files[0]);
+});
+
+['dragenter', 'dragover'].forEach(ev => {
+  dropzone.addEventListener(ev, (e) => {
+    e.preventDefault();
+    dropzone.classList.add('dragover');
+  });
+});
+['dragleave', 'drop'].forEach(ev => {
+  dropzone.addEventListener(ev, (e) => {
+    e.preventDefault();
+    dropzone.classList.remove('dragover');
+  });
+});
+dropzone.addEventListener('drop', (e) => {
+  const file = e.dataTransfer.files && e.dataTransfer.files[0];
+  if (file) handleFile(file);
+});
+
+// Global paste
+window.addEventListener('paste', (e) => {
+  const items = e.clipboardData && e.clipboardData.items;
+  if (!items) return;
+  for (const item of items) {
+    if (item.type.startsWith('image/')) {
+      const file = item.getAsFile();
+      if (file) {
+        handleFile(file);
+        showToast('Pasted image');
+        return;
+      }
+    }
+  }
+});
+
+// Sample buttons
+document.getElementById('sampleRow').addEventListener('click', (e) => {
+  const btn = e.target.closest('.sample-btn');
+  if (!btn) return;
+  const sample = btn.dataset.sample;
+  const drawFn = SAMPLES[sample];
+  if (!drawFn) return;
+  const src = makeCanvasSample(drawFn);
+  loadImageFromSrc(src);
+});
+
+// Count selector
+countSelector.addEventListener('click', async (e) => {
+  const btn = e.target.closest('button');
+  if (!btn) return;
+  countSelector.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  state.count = parseInt(btn.dataset.count, 10);
+  if (state.image) await runExtraction();
+});
+
+$('newImgBtn').addEventListener('click', () => {
+  workspace.classList.remove('visible');
+  state.image = null;
+  state.palette = [];
+  previewImg.src = '';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+});
+
+/* -------- Extraction & render --------------------------- */
+
+async function runExtraction() {
+  if (!state.image) return;
+  loader.classList.add('visible');
+  // Yield to UI
+  await new Promise(r => setTimeout(r, 16));
+  state.palette = await extractPalette(state.image, state.count);
+  renderPalette();
+  loader.classList.remove('visible');
+}
+
+function renderPalette() {
+  // Strip
+  stripEl.innerHTML = '';
+  for (const c of state.palette) {
+    const chip = document.createElement('div');
+    chip.className = 'chip';
+    chip.style.background = rgbToHex(...c.rgb);
+    chip.title = rgbToHex(...c.rgb);
+    const lab = document.createElement('div');
+    lab.className = 'chip-label';
+    lab.textContent = rgbToHex(...c.rgb);
+    chip.appendChild(lab);
+    chip.addEventListener('click', () => copyHex(rgbToHex(...c.rgb)));
+    stripEl.appendChild(chip);
+  }
+
+  // Swatch rows
+  swatchesEl.innerHTML = '';
+  for (const c of state.palette) {
+    const hex = rgbToHex(...c.rgb);
+    const [h, s, l] = rgbToHsl(...c.rgb);
+    const ratio = (c.ratio * 100).toFixed(1) + '%';
+    const name = suggestName(c.rgb);
+
+    const row = document.createElement('div');
+    row.className = 'swatch';
+
+    const color = document.createElement('div');
+    color.className = 'swatch-color';
+    color.style.background = hex;
+    color.title = `Copy ${hex}`;
+    color.addEventListener('click', () => copyHex(hex));
+
+    const info = document.createElement('div');
+    info.className = 'swatch-info';
+    const hexEl = document.createElement('div');
+    hexEl.className = 'swatch-hex';
+    hexEl.textContent = hex + ' · ' + name;
+    hexEl.addEventListener('click', () => copyHex(hex));
+    const meta = document.createElement('div');
+    meta.className = 'swatch-meta';
+    meta.innerHTML = `<span>rgb(${c.rgb.join(', ')})</span><span>hsl(${h}, ${s}%, ${l}%)</span><span class="ratio">${ratio}</span>`;
+    info.appendChild(hexEl);
+    info.appendChild(meta);
+
+    const actions = document.createElement('div');
+    actions.className = 'swatch-actions';
+    const copyBtn = document.createElement('button');
+    copyBtn.className = 'icon-btn';
+    copyBtn.title = 'Copy hex';
+    copyBtn.textContent = '📋';
+    copyBtn.addEventListener('click', () => copyHex(hex));
+    const rgbBtn = document.createElement('button');
+    rgbBtn.className = 'icon-btn';
+    rgbBtn.title = 'Copy rgb()';
+    rgbBtn.textContent = 'RGB';
+    rgbBtn.style.fontSize = '11px';
+    rgbBtn.style.fontWeight = '600';
+    rgbBtn.addEventListener('click', () => copyText(`rgb(${c.rgb.join(', ')})`, 'rgb()'));
+    actions.appendChild(copyBtn);
+    actions.appendChild(rgbBtn);
+
+    row.appendChild(color);
+    row.appendChild(info);
+    row.appendChild(actions);
+    swatchesEl.appendChild(row);
+  }
+}
+
+/* -------- Color picker (eyedropper from preview) --------- */
+
+const sampleCanvas = document.getElementById('sampleCanvas');
+const sampleCtx = sampleCanvas.getContext('2d', { willReadFrequently: true });
+
+function prepSampleCanvas() {
+  if (!state.image) return;
+  sampleCanvas.width = state.image.naturalWidth;
+  sampleCanvas.height = state.image.naturalHeight;
+  sampleCtx.drawImage(state.image, 0, 0);
+}
+
+previewImg.addEventListener('load', prepSampleCanvas);
+
+previewImg.addEventListener('mousemove', (e) => {
+  if (!state.image) return;
+  const rect = previewImg.getBoundingClientRect();
+  const x = e.clientX - rect.left;
+  const y = e.clientY - rect.top;
+  pickCursor.style.display = 'block';
+  pickCursor.style.left = x + 'px';
+  pickCursor.style.top = y + 'px';
+  const sx = Math.round((x / rect.width) * sampleCanvas.width);
+  const sy = Math.round((y / rect.height) * sampleCanvas.height);
+  try {
+    const pix = sampleCtx.getImageData(sx, sy, 1, 1).data;
+    pickCursor.style.background = `rgb(${pix[0]}, ${pix[1]}, ${pix[2]})`;
+  } catch (err) { /* taint or out of bounds */ }
+});
+
+previewImg.addEventListener('mouseleave', () => { pickCursor.style.display = 'none'; });
+
+previewImg.addEventListener('click', (e) => {
+  if (!state.image) return;
+  const rect = previewImg.getBoundingClientRect();
+  const x = e.clientX - rect.left;
+  const y = e.clientY - rect.top;
+  const sx = Math.round((x / rect.width) * sampleCanvas.width);
+  const sy = Math.round((y / rect.height) * sampleCanvas.height);
+  try {
+    const pix = sampleCtx.getImageData(sx, sy, 1, 1).data;
+    const rgb = [pix[0], pix[1], pix[2]];
+    const hex = rgbToHex(...rgb);
+    // Add to palette as a manual pick
+    state.palette.push({ rgb, ratio: 0 });
+    renderPalette();
+    copyHex(hex, `Added ${hex}`);
+  } catch (err) {}
+});
+
+/* -------- Clipboard helpers ----------------------------- */
+
+async function copyText(text, label = 'Copied') {
+  try {
+    await navigator.clipboard.writeText(text);
+    showToast(label + ' · ' + text);
+  } catch (e) {
+    // Fallback
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); } catch (er) {}
+    document.body.removeChild(ta);
+    showToast(label + ' · ' + text);
+  }
+}
+
+function copyHex(hex, label) {
+  copyText(hex, label || 'Copied');
+}
+
+$('copyAllBtn').addEventListener('click', () => {
+  if (!state.palette.length) return;
+  const list = state.palette.map(c => rgbToHex(...c.rgb)).join(', ');
+  copyText(list, 'All hex codes');
+});
+
+/* -------- Saving ---------------------------------------- */
+
+$('saveBtn').addEventListener('click', () => {
+  if (!state.palette.length) return;
+  const item = {
+    id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    colors: state.palette.map(c => rgbToHex(...c.rgb)),
+    created: new Date().toISOString(),
+    name: suggestName(state.palette[0].rgb) + ' ' + suggestName(state.palette[state.palette.length - 1].rgb),
+  };
+  state.saved.unshift(item);
+  persistSaved();
+  renderSaved();
+  showToast('Saved palette');
+});
+
+function renderSaved() {
+  savedCount.textContent = state.saved.length;
+  if (state.saved.length === 0) {
+    emptySaved.style.display = 'block';
+    savedGrid.style.display = 'none';
+    return;
+  }
+  emptySaved.style.display = 'none';
+  savedGrid.style.display = 'grid';
+  savedGrid.innerHTML = '';
+  for (const item of state.saved) {
+    const card = document.createElement('div');
+    card.className = 'saved-item';
+    card.title = 'Click to load · ' + item.colors.join(' ');
+
+    const strip = document.createElement('div');
+    strip.className = 'strip';
+    for (const hex of item.colors) {
+      const d = document.createElement('div');
+      d.style.background = hex;
+      strip.appendChild(d);
+    }
+    card.appendChild(strip);
+
+    const meta = document.createElement('div');
+    meta.className = 'meta';
+    const name = document.createElement('div');
+    name.className = 'meta-name';
+    name.textContent = item.name;
+    const del = document.createElement('button');
+    del.className = 'meta-del';
+    del.textContent = '✕';
+    del.title = 'Delete';
+    del.addEventListener('click', (e) => {
+      e.stopPropagation();
+      state.saved = state.saved.filter(s => s.id !== item.id);
+      persistSaved();
+      renderSaved();
+    });
+    meta.appendChild(name);
+    meta.appendChild(del);
+    card.appendChild(meta);
+
+    card.addEventListener('click', () => {
+      state.palette = item.colors.map(hex => {
+        const r = parseInt(hex.slice(1, 3), 16);
+        const g = parseInt(hex.slice(3, 5), 16);
+        const b = parseInt(hex.slice(5, 7), 16);
+        return { rgb: [r, g, b], ratio: 1 / item.colors.length };
+      });
+      renderPalette();
+      workspace.classList.add('visible');
+      window.scrollTo({ top: workspace.offsetTop - 20, behavior: 'smooth' });
+      showToast('Loaded ' + item.name);
+    });
+
+    savedGrid.appendChild(card);
+  }
+}
+
+/* -------- Export ---------------------------------------- */
+
+let currentFormat = 'css';
+
+$('exportBtn').addEventListener('click', () => {
+  if (!state.palette.length) return;
+  exportModal.classList.add('visible');
+  renderExport();
+});
+
+$('modalClose').addEventListener('click', () => exportModal.classList.remove('visible'));
+exportModal.addEventListener('click', (e) => {
+  if (e.target === exportModal) exportModal.classList.remove('visible');
+});
+
+formatTabs.addEventListener('click', (e) => {
+  const btn = e.target.closest('button');
+  if (!btn) return;
+  formatTabs.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  currentFormat = btn.dataset.format;
+  renderExport();
+});
+
+function exportText(format) {
+  const colors = state.palette.map(c => ({
+    hex: rgbToHex(...c.rgb),
+    rgb: c.rgb,
+    name: suggestName(c.rgb).toLowerCase().replace(/\s+/g, '-'),
+  }));
+
+  switch (format) {
+    case 'css':
+      return ':root {\n' + colors.map((c, i) =>
+        `  --color-${String(i + 1).padStart(2, '0')}-${c.name}: ${c.hex};`
+      ).join('\n') + '\n}';
+    case 'scss':
+      return colors.map((c, i) =>
+        `$color-${String(i + 1).padStart(2, '0')}-${c.name}: ${c.hex};`
+      ).join('\n');
+    case 'tailwind':
+      return '// tailwind.config.js\nmodule.exports = {\n  theme: {\n    extend: {\n      colors: {\n' +
+        colors.map((c, i) => `        '${c.name}': '${c.hex}',`).join('\n') +
+        '\n      },\n    },\n  },\n};';
+    case 'json':
+      return JSON.stringify({
+        name: 'Palette',
+        exportedAt: new Date().toISOString(),
+        colors: colors.map(c => ({ hex: c.hex, rgb: c.rgb, name: c.name }))
+      }, null, 2);
+    case 'ase':
+      return colors.map(c => c.hex).join('\n');
+    case 'svg':
+      const w = 80;
+      const total = colors.length * w;
+      let svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${total}" height="120" viewBox="0 0 ${total} 120">`;
+      colors.forEach((c, i) => {
+        svg += `\n  <rect x="${i * w}" y="0" width="${w}" height="80" fill="${c.hex}"/>`;
+        svg += `\n  <text x="${i * w + w / 2}" y="100" text-anchor="middle" font-family="monospace" font-size="11" fill="#333">${c.hex}</text>`;
+      });
+      svg += '\n</svg>';
+      return svg;
+  }
+}
+
+function renderExport() {
+  exportCode.textContent = exportText(currentFormat);
+}
+
+$('copyExport').addEventListener('click', () => {
+  copyText(exportCode.textContent, currentFormat.toUpperCase());
+});
+
+$('downloadExport').addEventListener('click', () => {
+  const text = exportCode.textContent;
+  const ext = { css: 'css', scss: 'scss', tailwind: 'js', json: 'json', ase: 'txt', svg: 'svg' }[currentFormat];
+  const mime = currentFormat === 'svg' ? 'image/svg+xml' : 'text/plain';
+  const blob = new Blob([text], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `palette.${ext}`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showToast('Downloaded palette.' + ext);
+});
+
+/* -------- Keyboard shortcuts ---------------------------- */
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && exportModal.classList.contains('visible')) {
+    exportModal.classList.remove('visible');
+  }
+  // Cmd/Ctrl+C with no selection → copy all
+  if ((e.metaKey || e.ctrlKey) && e.key === 'c' && !window.getSelection().toString() && state.palette.length) {
+    const list = state.palette.map(c => rgbToHex(...c.rgb)).join(', ');
+    copyText(list, 'All hex codes');
+  }
+});
+
+/* -------- Init ------------------------------------------ */
+loadSaved();
+renderSaved();
+
+// Greet with a sample on first visit
+if (state.saved.length === 0 && !localStorage.getItem(STORAGE_KEY + '.seen')) {
+  localStorage.setItem(STORAGE_KEY + '.seen', '1');
+  // Don't auto-open — let user click. Subtle.
+}
+
+</script>
+</body>
+</html>
